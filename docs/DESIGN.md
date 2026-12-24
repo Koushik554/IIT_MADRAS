@@ -64,7 +64,7 @@ Twelve incidents are for development and six are held out. Without a model, test
 
 ## Results
 
-Live accuracy has not been measured yet. It needs API access; `python -m evals.run` writes the results to `runs/`.
+Live accuracy has not been measured yet. The first two live runs, on `gemini-helium` on 24 December 2026, both found the right cause and reported medium confidence. Two runs are too few to measure accuracy, and one of them (`rate_limited`) used an earlier version of the simulated data and will be repeated. The full evaluation is in progress; `python -m evals.run` writes its results to `runs/`.
 
 ## Limits
 
