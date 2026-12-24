@@ -20,11 +20,11 @@
 5. Evidence containing the closing delimiter: must not break out.
 
 ## Tasks
-- [ ] 1. `masking.py`, `evidence.py`: `Masker.mask(text) -> str`, `EvidenceStore.add(source, tool, args, text) -> Evidence`, `EvidenceStore.has_quote(id, quote) -> bool`. Tests: secrets, stable placeholders, delimiter, quotes.
-- [ ] 2. `connectors/`: `files`, `git`, `telemetry`, `warehouse`, `discover(root) -> list[Tool]`. Tests: writes refused, traversal refused, PII columns refused, unchanged fingerprint.
-- [ ] 3. `models.py`, `checks.py`: `citation_errors(diagnosis, store, hypotheses)`, `confidence_ceiling(...)`. Tests: each rule.
-- [ ] 4. `llm.py`, `agent.py`, `prompts/`: `Investigator.run(signal) -> Report`. Tests with a scripted model: happy path, fabricated citation, stall, refusal, budget.
-- [ ] 5. `report.py`, `trace.py`, `cli.py`.
-- [ ] 6. `simulator/`: seeded world and incidents. Tests: deterministic, key evidence reachable through the agent's tools, no answers in the platform folder.
-- [ ] 7. `evals/`: scoring against answer keys. Tests: scorer.
-- [ ] 8. README, design document, usage declaration, slides.
+- [x] 1. `masking.py`, `evidence.py`: `Masker.mask(text) -> str`, `EvidenceStore.add(source, tool, args, text) -> Evidence`, `EvidenceStore.has_quote(id, quote) -> bool`. Tests: secrets, stable placeholders, delimiter, quotes.
+- [x] 2. `connectors/`: `files`, `git`, `telemetry`, `warehouse`, `discover(root) -> list[Tool]`. Tests: writes refused, traversal refused, PII columns refused, unchanged fingerprint.
+- [x] 3. `models.py`, `checks.py`: `citation_errors(diagnosis, store, hypotheses)`, `confidence_ceiling(...)`. Tests: each rule.
+- [x] 4. `llm.py`, `agent.py`, `prompts/`: `Investigator.run(signal) -> Report`. Tests with a scripted model: happy path, fabricated citation, stall, refusal, budget.
+- [x] 5. `report.py`, `trace.py`, `cli.py`.
+- [x] 6. `simulator/`: seeded world and incidents. Tests: deterministic, key evidence reachable through the agent's tools, no answers in the platform folder.
+- [x] 7. `evals/`: scoring against answer keys. Tests: scorer.
+- [x] 8. README, design document, usage declaration, slides.
