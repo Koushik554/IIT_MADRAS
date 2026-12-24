@@ -1,0 +1,55 @@
+"""Investigate every simulated incident and score the reports."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from pathlib import Path
+
+from incident_agent.cli import add_model_options, investigate
+from incident_agent.llm import ClaudeModel
+from simulator.build import build_all, opaque_id
+from simulator.incidents import INCIDENTS
+
+from .score import ANSWERS, score
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--set", choices=["dev", "held_out"], default="dev")
+    p.add_argument("--only", help="one incident by name")
+    p.add_argument("--parallel", type=int, default=3)
+    p.add_argument("--out", type=Path)
+    add_model_options(p)
+    a = p.parse_args()
+    names = [a.only] if a.only else [n for n, i in INCIDENTS.items() if i.split == a.set]
+    out = a.out or Path("runs") / f"eval-{a.only or a.set}-{datetime.now():%Y%m%d-%H%M%S}"
+    root = build_all(Path("var/incidents"))
+
+    def one(name: str) -> dict:
+        folder = root / opaque_id(name)
+        try:
+            report = investigate((folder / "signal.json").read_text(encoding="utf-8"), folder / "platform", out / folder.name, ClaudeModel(a.model, a.effort), folder.name)
+        except Exception as e:  # count it as a failure and carry on with the rest
+            return {"incident": name, "id": folder.name, "passed": False, "error": f"{type(e).__name__}: {e}"[:300]}
+        checks = score(ANSWERS[name], report)
+        d = report["diagnosis"]
+        row = {"incident": name, "id": folder.name, "class": ANSWERS[name]["class"], "passed": all(checks.values()), "failed_checks": [k for k, v in checks.items() if not v],
+               "confidence": d["confidence"], "status": d["status"], "usage": report["run"]["usage"], "tool_calls": report["run"]["tool_calls"]["total"]}
+        print(f"{'PASS' if row['passed'] else 'FAIL'} {name} confidence={row['confidence']} {' '.join(row['failed_checks'])}", flush=True)
+        return row
+
+    with ThreadPoolExecutor(a.parallel) as pool:
+        rows = list(pool.map(one, names))
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "summary.json").write_text(json.dumps({"set": a.only or a.set, "model": a.model, "effort": a.effort, "results": rows}, indent=2), encoding="utf-8")
+    for r in rows:
+        if "error" in r:
+            print(f"ERROR {r['incident']}: {r['error']}")
+    print(f"{sum(r['passed'] for r in rows)} of {len(rows)} passed. Details in {out}")
+
+
+if __name__ == "__main__":
+    main()
