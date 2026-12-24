@@ -18,8 +18,9 @@ Each `report.json` records tokens, model calls and look-ups under `run`. Live ru
 | Date | Model | Incidents | Passed | Model calls | Look-ups | Input tokens | Cached input | Output tokens |
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-24 | `gemini-helium`, effort high | 1 (`rate_limited`, development) | 1 | 8 | 47 | 102,307 | 49,991 | 21,787 |
+| 2026-12-24 | `gemini-helium`, effort high | 1 (`renamed_field`, development) | 1 | 8 | 43 | 70,660 | 59,441 | 16,961 |
 
-One run does not measure accuracy. Add the final evaluation's totals here from its `summary.json`.
+Ten more development incidents could not start: the free tier allows this model 20 requests a day. Two runs do not measure accuracy. Add the final evaluation's totals here from its `summary.json`.
 
 ## Libraries
 
