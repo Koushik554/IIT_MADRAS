@@ -68,6 +68,7 @@ The [design document](docs/DESIGN.md) explains the choices.
 ```
 uv run pytest -n 4                      # no model calls
 uv run python -m evals.run --set dev    # 12 incidents, billed
+uv run python -m evals.run --set dev --next 2 --out runs/dev   # repeat daily to stay within a free request limit
 uv run python -m evals.run --set held_out   # 6 incidents, billed; do not tune against these
 # on a free Gemini key, add: --model gemini-helium --parallel 1
 ```

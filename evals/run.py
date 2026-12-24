@@ -20,12 +20,17 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--set", choices=["dev", "held_out"], default="dev")
     p.add_argument("--only", nargs="+", help="incidents by name")
+    p.add_argument("--next", type=int, metavar="N", help="with --out: run only the first N incidents that have no report there yet, for a daily request limit")
     p.add_argument("--parallel", type=int, default=3)
     p.add_argument("--out", type=Path, help="reuse a folder to continue: incidents that already have a report there are only scored again")
     add_model_options(p)
     a = p.parse_args()
     names = a.only or [n for n, i in INCIDENTS.items() if i.split == a.set]
     out = a.out or Path("runs") / f"eval-{"-".join(a.only) if a.only else a.set}-{datetime.now():%Y%m%d-%H%M%S}"
+    if a.next is not None:
+        waiting = [n for n in names if not (out / opaque_id(n) / "report.json").exists()]
+        names = [n for n in names if n not in waiting[a.next:]]
+        print(f"{len(waiting)} waiting, running {', '.join(waiting[:a.next]) or 'none'}", flush=True)
     root = build_all(Path("var/incidents"))
 
     def one(name: str) -> dict:
