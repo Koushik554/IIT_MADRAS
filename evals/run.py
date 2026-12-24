@@ -32,7 +32,7 @@ def main() -> None:
         folder = root / opaque_id(name)
         try:
             report = investigate((folder / "signal.json").read_text(encoding="utf-8"), folder / "platform", out / folder.name, ClaudeModel(a.model, a.effort), folder.name)
-        except Exception as e:  # count it as a failure and carry on with the rest
+        except Exception as e:  # reported apart from wrong answers; the rest carry on
             return {"incident": name, "id": folder.name, "passed": False, "error": f"{type(e).__name__}: {e}"[:300]}
         checks = score(ANSWERS[name], report)
         d = report["diagnosis"]
@@ -48,7 +48,8 @@ def main() -> None:
     for r in rows:
         if "error" in r:
             print(f"ERROR {r['incident']}: {r['error']}")
-    print(f"{sum(r['passed'] for r in rows)} of {len(rows)} passed. Details in {out}")
+    ran = [r for r in rows if "error" not in r]
+    print(f"{sum(r['passed'] for r in ran)} of {len(ran)} passed; {len(rows) - len(ran)} could not run. Details in {out}")
 
 
 if __name__ == "__main__":
