@@ -13,7 +13,13 @@
 
 ## Totals
 
-Each `report.json` records tokens, model calls and look-ups under `run`. No live run has been made yet, so there are no totals to declare. Add them here from the final evaluation's `summary.json`.
+Each `report.json` records tokens, model calls and look-ups under `run`. Live runs so far:
+
+| Date | Model | Incidents | Passed | Model calls | Look-ups | Input tokens | Cached input | Output tokens |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-24 | `gemini-helium`, effort high | 1 (`rate_limited`, development) | 1 | 8 | 47 | 102,307 | 49,991 | 21,787 |
+
+One run does not measure accuracy. Add the final evaluation's totals here from its `summary.json`.
 
 ## Libraries
 
