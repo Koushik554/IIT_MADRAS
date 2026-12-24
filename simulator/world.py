@@ -126,7 +126,7 @@ class World:
         n = 0
         for day in [*DAYS, TODAY + timedelta(days=1)]:
             moved = day - timedelta(days=1)  # a load date holds the previous day's shipments
-            volume = 160 if moved.weekday() == 6 else 400 + r.randint(-20, 20)
+            volume = 320 if moved.weekday() == 6 else 800 + r.randint(-40, 40)
             for _ in range(volume):
                 n += 1
                 carrier, f, l = r.choice(CARRIERS), r.choice(first), r.choice(last)
@@ -140,7 +140,7 @@ class World:
                                          iso(promised), iso(delivered) if done else None, "DELIVERED" if done else "IN_TRANSIT", day.strftime("%Y-%m-%d")]))
                 )
                 for i, kind in enumerate(["PICKUP", "HUB_ARRIVAL", "OUT_FOR_DELIVERY"]):
-                    t = moved + timedelta(minutes=r.randint(0, 460) + i * 480)
+                    t = moved + timedelta(minutes=r.randint(0, 479) + i * 480)
                     seen = t + timedelta(minutes=r.randint(1, 4))
                     if seen < NOW - timedelta(minutes=15):
                         self.scans.append(dict(zip(SCAN_COLS, [f"EV{n:06d}{i}", sid, carrier, kind, iso(t), iso(seen)])))
@@ -204,7 +204,10 @@ class World:
                 value = edit(t, service, name, value)
             metrics.append((iso(t), service, name, round(value, 3)))
 
-        for run in self._runs(db):
+        runs = self._runs(db)
+        # The scan run at five past the hour makes that hour's API requests, one for each page of 500.
+        requests = {run.started.replace(minute=0): max(1, -(-(run.rows_in or 0) // 500)) for run in runs if run.pipeline == "ingest_scans"}
+        for run in runs:
             rid = f"{run.pipeline}-{run.started:%Y%m%dT%H%M}"
             end = run.started + timedelta(minutes=run.minutes)
             run_rows.append((rid, run.pipeline, iso(run.started), iso(end), run.status, run.rows_in, run.rows_out, run.error))
@@ -222,8 +225,9 @@ class World:
         while t <= NOW:
             metric(t, "worker-pool", "memory_used_mb", r.uniform(900, 1300))
             metric(t, "worker-pool", "disk_used_pct", r.uniform(38, 46))
-            metric(t, "carrier-api", "requests", r.randint(90, 130))
-            metric(t, "carrier-api", "http_429", 0)
+            if t in requests:
+                metric(t, "carrier-api", "requests", requests[t])
+                metric(t, "carrier-api", "http_429", 0)
             metric(t, "bigquery", "slot_queue_seconds", r.uniform(0, 4))
             metric(t, "scan-events-sub", "redelivered_messages", r.randint(0, 2))
             t += timedelta(hours=1)

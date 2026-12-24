@@ -161,24 +161,27 @@ def worker_memory_cut(w: World) -> None:
         run.logs += [("WARN", "worker memory 1019 MB of 1024 MB"), ("ERROR", "container killed: out of memory (limit 1024 MB)"), ("WARN", "attempt 2 of 3 ended with code 137")]
 
 
-@incident("dev", "scan_volume_low", "08:20", monitor="scan_volume_low", value=scans_last_hour, threshold=30, asset="raw_scan_events")
+@incident("dev", "scan_volume_low", "08:20", monitor="scan_volume_low", value=scans_last_hour, threshold=65, asset="raw_scan_events")
 def rate_limited(w: World) -> None:
     w.edit(at(15, "18:20"), "Priya Raman", "ingest: smaller pages to reduce response size", "config/ingest.yaml", "page_size: 500", "page_size: 5")
     w.event(at(16, "04:50"), CI, "deploy", "ingest_scans", "deployed main")
+    # An hour now needs more than the 6 pages the provider allows: 30 rows arrive, then page 7 and its 5 retries are refused.
+    for hour in ("04", "05", "06", "07"):
+        assert sum(s["ingested_at"].startswith(f"2026-12-16T{hour}") for s in w.scans) > 30
     w.scans = [s for s in w.scans if s["ingested_at"] < "2026-12-16T04:00"]
 
     @w.on_metric("carrier-api", "requests", at(16, "05:00"))
     def _(ts, v):
-        return v * 14
+        return 12
 
     @w.on_metric("carrier-api", "http_429", at(16, "05:00"))
     def _(ts, v):
-        return 1150 + ts.hour * 7
+        return 6
 
     @w.on_run("ingest_scans", at(16, "05:00"))
     def _(run):
-        run.status, run.minutes, run.rows_out, run.error = "FAILED", 14, 0, "429 Too Many Requests after 5 retries"
-        run.logs += [("INFO", "GET /v2/scans page=1 page_size=5"), ("WARN", "429 Too Many Requests: limit is 200 requests per minute for each client, retry in 30 s")]
+        run.status, run.minutes, run.rows_in, run.rows_out, run.error = "FAILED", 3.5, 30, 0, "429 Too Many Requests after 5 retries"
+        run.logs += [("INFO", "GET /v2/scans page=1 page_size=5"), ("WARN", "GET /v2/scans page=7 page_size=5: 429 Too Many Requests: limit is 6 requests per hour for each client, retry in 30 s")]
 
 
 @incident("dev", "billing_amount_change", "04:15", monitor="billing_amount_change", change_pct=day_change("billing_export", "amount"), threshold_pct=60, asset="billing_export")
@@ -189,7 +192,7 @@ def grams_not_kilograms(w: World) -> None:
             s["weight_kg"] = round(s["weight_kg"] * 1000, 0)
 
 
-@incident("dev", "scan_volume_low", "08:20", monitor="scan_volume_low", value=scans_last_hour, threshold=30, asset="raw_scan_events")
+@incident("dev", "scan_volume_low", "08:20", monitor="scan_volume_low", value=scans_last_hour, threshold=65, asset="raw_scan_events")
 def offset_rejected(w: World) -> None:
     w.edit(at(16, "05:20"), "Priya Raman", "ingest: faster time parsing\n\nstrptime with a fixed format is quicker than fromisoformat.", "pipelines/ingest_scans.py",
            '    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)', '    return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)')
@@ -211,7 +214,7 @@ def quiet_sunday(w: World) -> None:
     w.event(at(11, "09:30"), CI, "deploy", "monitoring", "deployed main")
 
 
-@incident("dev", "scan_volume_low", "08:20", monitor="scan_volume_low", value=scans_last_hour, threshold=30, asset="raw_scan_events")
+@incident("dev", "scan_volume_low", "08:20", monitor="scan_volume_low", value=scans_last_hour, threshold=65, asset="raw_scan_events")
 def silent_ingestion(w: World) -> None:
     """The logs that would settle the cause were never collected."""
     w.event(at(15, "19:00"), "platform", "logging", "ingest_scans", "log export paused for sink migration, expected to resume 17 December")

@@ -111,7 +111,7 @@ export_billing:
     notify: data-team
   - name: scan_volume_low
     query: SELECT COUNT(*) FROM raw_scan_events WHERE ingested_at >= :hour_start AND ingested_at < :hour_end
-    alert_below: 30
+    alert_below: 65
     days: mon-sat
     notify: data-team
   - name: shipment_count_change
@@ -163,7 +163,7 @@ Breaking changes need ten working days' notice to data-oncall.
 """,
     "contracts/carrier_scans.md": """# Carrier scan API contract (owner: carrier-gateway)
 
-GET /v2/scans, page_size up to 500, 200 requests per minute for each client. Each shipment has a PICKUP, HUB_ARRIVAL and OUT_FOR_DELIVERY scan.
+GET /v2/scans, page_size up to 500, 6 requests per hour for each client. One full page normally covers an hour. Each shipment has a PICKUP, HUB_ARRIVAL and OUT_FOR_DELIVERY scan.
 Times are ISO 8601 with the carrier's local offset. BlueLine and RapidGo send +05:30; NorthStar and SwiftShip send Z.
 """,
     "runbooks/operations.md": """# Operations notes

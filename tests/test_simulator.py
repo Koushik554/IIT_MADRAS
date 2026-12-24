@@ -94,3 +94,30 @@ def test_scorer_fails_wrong_answers():
     assert all(score(ANSWERS["worker_memory_cut"], report).values())
     assert not score(ANSWERS["disk_full"], report)["cause"]
     assert not score(ANSWERS["silent_ingestion"], report)["confidence"]
+
+
+def test_api_requests_follow_from_rows_and_page_size(tmp_path):
+    """The request counts in the telemetry must be ones the ingestion code could have made."""
+    import sqlite3
+
+    db = sqlite3.connect(build_one(INCIDENTS["rate_limited"], tmp_path) / "platform" / "telemetry.db")
+    counts = {ts: (req, bad) for ts, req, bad in db.execute(
+        "SELECT ts, SUM(value * (name = 'requests')), SUM(value * (name = 'http_429')) FROM metrics WHERE service = 'carrier-api' GROUP BY ts")}
+    runs = db.execute("SELECT started, status, rows_in, rows_out FROM pipeline_runs WHERE pipeline = 'ingest_scans'").fetchall()
+    db.close()
+    assert len(runs) == len(counts)
+    for started, status, rows_in, rows_out in runs:
+        requests, refused = counts[started[:14] + "00:00Z"]
+        if status == "FAILED":  # 6 allowed pages of 5, then one refused page tried 1 + 5 times
+            assert (requests, refused, rows_in, rows_out) == (12, 6, 30, 0)
+        else:
+            assert (requests, refused) == (1, 0) and rows_in <= 500
+
+
+def test_healthy_weekday_stays_above_the_scan_alert(tmp_path):
+    import sqlite3
+
+    db = sqlite3.connect(build_one(INCIDENTS["quiet_sunday"], tmp_path) / "platform" / "warehouse.db")
+    hours = db.execute("SELECT substr(ingested_at, 1, 13) h, COUNT(*) FROM raw_scan_events WHERE strftime('%w', ingested_at) != '0' AND ingested_at < '2026-12-16T08' GROUP BY h").fetchall()
+    db.close()
+    assert len(hours) > 150 and min(n for h, n in hours if not h.endswith("T00")) > 65
