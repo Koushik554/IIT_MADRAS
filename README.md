@@ -6,19 +6,24 @@ This is Level 01 (Observe, Detect, Diagnose) of the IITM FedEx SMART Center hack
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/) and git. Then sign in to the model API once:
+You need [uv](https://docs.astral.sh/uv/) and git. Then give it access to one model.
+
+**Claude** (default, billed to your Console account):
 
 ```
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
 ```
 
+**Gemini** (has a free tier): create a key at [Google AI Studio](https://aistudio.google.com/apikey), set it as `GEMINI_API_KEY`, and add `--model gemini-helium` to each command below. The free tier limits requests per minute and per day; the agent waits out the minute limit and stops with a message at the daily one. Google may use free-tier content to improve its products, so do not use it with real company data.
+
 One command installs everything, builds the simulated platform and investigates an incident:
 
 ```
 uv run incident-agent demo
+uv run incident-agent demo --model gemini-helium   # the same, on Gemini
 ```
 
-Live runs are billed to your API account. Each run writes three files to `runs/<incident>-<time>/`:
+Each run writes three files to `runs/<incident>-<time>/`:
 
 | File | Contents |
 |---|---|
@@ -64,6 +69,7 @@ The [design document](docs/DESIGN.md) explains the choices.
 uv run pytest -n 4                      # no model calls
 uv run python -m evals.run --set dev    # 12 incidents, billed
 uv run python -m evals.run --set held_out   # 6 incidents, billed; do not tune against these
+# on a free Gemini key, add: --model gemini-helium --parallel 1
 ```
 
 The tests need no API access. They check the safety rules, the investigation loop with a scripted model, and that the evidence for every simulated incident can be reached with the agent's tools.

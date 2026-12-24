@@ -45,6 +45,8 @@ signal ─► mask ─► investigator loop ─► submit ─► citation check 
 
 **Our own loop instead of a hosted agent service.** Judges can read every step, masking happens before anything leaves the machine, and the acceptance rules sit inside the loop. The cost is that we maintain the loop.
 
+**The model is replaceable.** The loop, the checks and the report use one small interface. Claude and Gemini each have an adapter behind it. Both get the same prompts, tools and acceptance rules, so their scores can be compared. They must be reported separately.
+
 ## Safety
 
 | Rule | How it is enforced |
@@ -69,7 +71,7 @@ Live accuracy has not been measured yet. It needs API access; `python -m evals.r
 - We wrote both the agent and the simulator, so good scores there would not guarantee good scores on the judges' incidents.
 - The connectors read exported or mounted data. Live cloud APIs would need new connectors with read-only credentials.
 - Masking works by pattern and can miss unusual formats.
-- The model API has no seed, so two runs can differ in wording and in the path taken. The trace records what happened in each.
+- Claude has no seed and Gemini does not promise identical output with one, so two runs can differ in wording and in the path taken. The trace records what happened in each.
 - The keyword scorer can mark a correct but unusually worded cause as wrong. Read the failures before trusting the total.
 
 ## Next: Level 02

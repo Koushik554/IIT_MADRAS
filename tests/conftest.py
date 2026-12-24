@@ -8,7 +8,7 @@ from incident_agent.llm import ToolCall, Turn
 class Scripted:
     """Plays back turns. A turn may be a function of the messages so far."""
 
-    name, effort = "scripted", "none"
+    name, effort, max_tokens, seed = "scripted", "none", 0, "none"
 
     def __init__(self, *turns, reviews=()):
         self.turns, self.reviews, self.seen, self.n = list(turns), list(reviews), [], 0

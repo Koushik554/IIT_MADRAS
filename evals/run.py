@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 from incident_agent.cli import add_model_options, investigate
-from incident_agent.llm import ClaudeModel
+from incident_agent.llm import create_model
 from simulator.build import build_all, opaque_id
 from simulator.incidents import INCIDENTS
 
@@ -31,7 +31,7 @@ def main() -> None:
     def one(name: str) -> dict:
         folder = root / opaque_id(name)
         try:
-            report = investigate((folder / "signal.json").read_text(encoding="utf-8"), folder / "platform", out / folder.name, ClaudeModel(a.model, a.effort), folder.name)
+            report = investigate((folder / "signal.json").read_text(encoding="utf-8"), folder / "platform", out / folder.name, create_model(a.model, a.effort), folder.name)
         except Exception as e:  # reported apart from wrong answers; the rest carry on
             return {"incident": name, "id": folder.name, "passed": False, "error": f"{type(e).__name__}: {e}"[:300]}
         checks = score(ANSWERS[name], report)

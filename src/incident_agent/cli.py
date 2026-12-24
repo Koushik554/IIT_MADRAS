@@ -15,7 +15,7 @@ from . import report
 from .agent import Investigator, Limits
 from .connectors import discover, fingerprint
 from .evidence import EvidenceStore
-from .llm import DEFAULT_MODEL, ClaudeModel, Model
+from .llm import DEFAULT_MODEL, Model, ModelError, create_model
 from .masking import Masker
 from .trace import Trace
 
@@ -68,7 +68,7 @@ def _printer(console: Console):
 
 
 def add_model_options(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--model", default=DEFAULT_MODEL)
+    p.add_argument("--model", default=DEFAULT_MODEL, help="a Claude or Gemini model id, such as gemini-helium (default: %(default)s)")
     p.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"])
 
 
@@ -106,8 +106,8 @@ def main(argv: list[str] | None = None) -> int:
             name = platform.resolve().parent.name if is_file and path.stem == "signal" else (path.stem if is_file else "signal")
         name = re.sub(r"[^\w-]+", "-", name).strip("-")[:60] or "incident"
         out = out or Path("runs") / f"{name}-{datetime.now():%Y%m%d-%H%M%S}"
-        result = investigate(signal, platform, out, ClaudeModel(a.model, a.effort), name, _printer(console))
-    except (OSError, ValueError) as e:
+        result = investigate(signal, platform, out, create_model(a.model, a.effort), name, _printer(console))
+    except (OSError, ValueError, ModelError) as e:
         console.print(f"[red]{escape(str(e))}[/]")
         return 2
     except Exception as e:

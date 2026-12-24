@@ -5,7 +5,7 @@ from __future__ import annotations
 from . import __version__
 from .agent import Outcome, prompt_versions
 from .evidence import EvidenceStore
-from .llm import MAX_TOKENS, Model
+from .llm import Model
 from .models import Citation
 
 
@@ -34,8 +34,8 @@ def build(incident_id: str, outcome: Outcome, store: EvidenceStore, model: Model
             "model_requested": model.name,
             "models_served": outcome.models_served,
             "effort": model.effort,
-            "max_tokens": MAX_TOKENS,
-            "seed": "not supported by the model API",
+            "max_tokens": model.max_tokens,
+            "seed": model.seed,
             "prompt_sha256": prompt_versions(),
             "usage": outcome.usage,
             "tool_calls": {"total": sum(outcome.tool_calls.values()), **outcome.tool_calls},

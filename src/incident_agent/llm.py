@@ -1,4 +1,4 @@
-"""The only place that talks to a model."""
+"""The model interface, and Claude behind it. Gemini is in gemini.py."""
 
 from __future__ import annotations
 
@@ -7,6 +7,10 @@ from typing import Any, Protocol
 
 DEFAULT_MODEL = "claude-opus-5-6"
 MAX_TOKENS = 32_000
+
+
+class ModelError(Exception):
+    """The model could not answer. The message is written for the person running the agent."""
 
 
 @dataclass
@@ -32,11 +36,16 @@ class Turn:
 class Model(Protocol):
     name: str
     effort: str
+    max_tokens: int
+    seed: int | str
 
     def call(self, system: str, messages: list[dict], tools: list[dict] | None = None, schema: dict | None = None) -> Turn: ...
 
 
 class ClaudeModel:
+    max_tokens = MAX_TOKENS
+    seed = "not supported by the model API"
+
     def __init__(self, name: str = DEFAULT_MODEL, effort: str = "high") -> None:
         import anthropic
 
@@ -50,7 +59,7 @@ class ClaudeModel:
         extra = {"tools": tools} if tools else {}
         with self.client.beta.messages.stream(
             model=self.name,
-            max_tokens=MAX_TOKENS,
+            max_tokens=self.max_tokens,
             system=system,
             messages=messages,
             thinking={"type": "adaptive", "display": "summarized"},
@@ -80,3 +89,10 @@ class ClaudeModel:
             request_id=request_id or "",
         )
 
+
+def create_model(name: str, effort: str = "high") -> Model:
+    if name.startswith("gemini"):
+        from .gemini import GeminiModel
+
+        return GeminiModel(name, effort)
+    return ClaudeModel(name, effort)
